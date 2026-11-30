@@ -25,12 +25,16 @@ usage_last_90_days AS (
 ),
 
 usage_percentiles AS (
-    -- Calculate usage percentile for each customer
+    -- Calculate usage percentile within each plan tier
+    -- (ranks Starter vs Starter, Growth vs Growth, so power users surface)
     SELECT
-        customer_id,
-        total_events,
-        PERCENT_RANK() OVER (ORDER BY total_events) AS usage_percentile
-    FROM usage_last_90_days
+        ue.customer_id,
+        ue.total_events,
+        PERCENT_RANK() OVER (
+            PARTITION BY cs.plan_tier ORDER BY ue.total_events
+        ) AS usage_percentile
+    FROM usage_last_90_days ue
+    JOIN current_subscriptions cs ON ue.customer_id = cs.customer_id
 ),
 
 last_upgrade AS (
